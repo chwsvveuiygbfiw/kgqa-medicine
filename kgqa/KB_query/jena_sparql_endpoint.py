@@ -34,7 +34,8 @@ class JenaFuseki:
             for r in query_result['results']['bindings']:
                 temp_dict = OrderedDict()
                 for h in query_head:
-                    temp_dict[h] = r[h]['value']
+                    if h in r:
+                        temp_dict[h] = r[h]['value']
                 query_results.append(temp_dict)
             return query_head, query_results
         except KeyError:
@@ -76,7 +77,8 @@ class JenaFuseki:
             values = list()
             for qr in query_result:
                 for _, value in qr.items():
-                    values.append(value)
+                    if value is not None and value not in values:
+                        values.append(value)
             return values
 
 # TODO 用于测试

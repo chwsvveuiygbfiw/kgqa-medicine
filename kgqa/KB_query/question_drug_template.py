@@ -36,7 +36,7 @@ class Rule(object):
         assert condition and action
         self.condition = condition
         self.action = action
-        self.condition_num = random.random()
+        self.condition_num = condition_num
 
     def apply(self, sentence):
         matches = []
@@ -273,6 +273,28 @@ class QuestionSet:
         return sparql
 
     @staticmethod
+    def has_drug_to_disease_question(word_objects):
+        '''
+        药品可以治疗什么病
+        :param word_objects:
+        :return:
+        '''
+        select = u"?x"
+
+        sparql = None
+        for w in word_objects:
+            if w.pos == pos_drug:
+                e = u"?d :needcure ?s." \
+                    u"?s :proname '{person}'." \
+                    u"?d :jibingname ?x".format(person=w.token.decode('utf-8'))
+
+                sparql = SPARQL_SELECT_TEM.format(prefix=SPARQL_PREXIX,
+                                                  select=select,
+                                                  expression=e)
+                break
+        return sparql
+
+    @staticmethod
     def has_symptom_to_disease_question(word_objects):
         '''
         症状预防
@@ -287,6 +309,48 @@ class QuestionSet:
                 e = u"?s :zzname '{person}'." \
                     u"?s :relatedisease ?m." \
                     u"?m :jibingname ?x".format(person=w.token.decode('utf-8'))
+
+                sparql = SPARQL_SELECT_TEM.format(prefix=SPARQL_PREXIX,
+                                                  select=select,
+                                                  expression=e)
+                break
+        return sparql
+
+    @staticmethod
+    def has_disease_bingyin_question(word_objects):
+        '''
+        疾病病因
+        :param word_objects:
+        :return:
+        '''
+        select = u"?x"
+
+        sparql = None
+        for w in word_objects:
+            if w.pos == pos_disease:
+                e = u"?s :jibingname '{person}'." \
+                    u"?s :bingyin ?x".format(person=w.token.decode('utf-8'))
+
+                sparql = SPARQL_SELECT_TEM.format(prefix=SPARQL_PREXIX,
+                                                  select=select,
+                                                  expression=e)
+                break
+        return sparql
+
+    @staticmethod
+    def has_symptom_bingyin_question(word_objects):
+        '''
+        症状病因
+        :param word_objects:
+        :return:
+        '''
+        select = u"?x"
+
+        sparql = None
+        for w in word_objects:
+            if w.pos == pos_symptom:
+                e = u"?s :zzname '{person}'." \
+                    u"?s :zzbingyin ?x".format(person=w.token.decode('utf-8'))
 
                 sparql = SPARQL_SELECT_TEM.format(prefix=SPARQL_PREXIX,
                                                   select=select,
@@ -310,9 +374,11 @@ bingfazheng_keyword = (W('病发症')|W('并发症'))
 yufang_keyword = (W('预防')|W('预防措施'))
 gaishu_keyword = (W('概述'))
 zhiliao_keyword = (W('治')|W('治疗')|W('治疗措施'))
+bingyin_keyword = (W('病因')|W('原因')|W('诱因'))
 gnzhzh_keyword = (W('功效')|W('疗效')|W('用处')|W('用'))
 pzwh_keyword = (W('批准文号')|W('文号'))
 disease_drug_keyword = (W('药')|W('药品')|W('药治')|W('药治疗'))
+drug_disease_keyword = (W('治什么病')|W('能治')|W('治疗什么病')|W('治哪些病')|W('对什么病'))
 symptom_disease_keyword = (W('病')|W('疾病'))
 #规则集合
 rules = [
@@ -333,6 +399,13 @@ rules = [
 
     Rule(condition_num=2,condition=disease_entity + Star(Any(),greedy=False)  + disease_drug_keyword + (Star(Any(),greedy=False)|disease_entity),action=QuestionSet.has_disease_to_drug_question),
     Rule(condition_num=2,condition=Star(Any(),greedy=False) + disease_drug_keyword + Star(Any(),greedy=False) + disease_entity,action=QuestionSet.has_disease_to_drug_question),
+    Rule(condition_num=2,condition=drug_entity + Star(Any(),greedy=False) + drug_disease_keyword + Star(Any(),greedy=False),action=QuestionSet.has_drug_to_disease_question),
+    Rule(condition_num=2,condition=Star(Any(),greedy=False) + drug_disease_keyword + Star(Any(),greedy=False) + drug_entity,action=QuestionSet.has_drug_to_disease_question),
     Rule(condition_num=2,condition=symptom_entity + Star(Any(),greedy=False) + symptom_disease_keyword,action=QuestionSet.has_symptom_to_disease_question),
+
+    Rule(condition_num=2,condition=disease_entity + Star(Any(),greedy=False) + bingyin_keyword + Star(Any(),greedy=False),action=QuestionSet.has_disease_bingyin_question),
+    Rule(condition_num=2,condition=Star(Any(),greedy=False) + bingyin_keyword + Star(Any(),greedy=False) + disease_entity,action=QuestionSet.has_disease_bingyin_question),
+    Rule(condition_num=2,condition=symptom_entity + Star(Any(),greedy=False) + bingyin_keyword + Star(Any(),greedy=False),action=QuestionSet.has_symptom_bingyin_question),
+    Rule(condition_num=2,condition=Star(Any(),greedy=False) + bingyin_keyword + Star(Any(),greedy=False) + symptom_entity,action=QuestionSet.has_symptom_bingyin_question),
 
 ]

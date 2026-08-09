@@ -1,0 +1,25 @@
+# 敏感配置，不要上传
+llm_config.json
+
+# 本地部署工具
+tools/
+
+# 大数据目录：TDB 知识图谱约 295MB，不建议直接放入 GitHub
+data/
+fuseki_run/
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Django
+db.sqlite3
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# 临时文件
+*.tmp

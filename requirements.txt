@@ -1,5 +1,6 @@
 jieba==0.39
-SPARQLWrapper==1.8.1
-REfO==0.13
+SPARQLWrapper==2.0.0
 Django==2.0.3
+# REfO 0.13 是纯 Python 包，新版 pip/setuptools 无法自动构建。
+# 安装方式见 README：将源码中的 refo 目录复制到 site-packages。
 

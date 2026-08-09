@@ -20,24 +20,21 @@ class Question2Sparql:
         :return:
         """
         word_objects = self.tw.get_word_objects(question)
-        queries_dict = dict()
+        queries = list()
 
         for rule in self.rules:
-            #print(rule)
             # word_objects是一个列表，元素为是包含词语和词语对应词性的对象
             query, num = rule.apply(word_objects)
 
             if query is not None:
-                queries_dict[num] = query
+                queries.append((num, query))
 
-        if len(queries_dict) == 0:
+        if len(queries) == 0:
             return None
-        elif len(queries_dict) == 1:
-            return list(queries_dict.values())[0]
         else:
-            # TODO 匹配多个语句，以匹配关键词最多的句子作为返回结果
-            sorted_dict = sorted(queries_dict.items(), key=lambda item: item[1])
-            return sorted_dict[0][1]
+            # 匹配到多个模板时，按规则定义顺序返回第一个匹配结果
+            queries.sort(key=lambda item: item[0])
+            return queries[0][1]
 
 if __name__ == '__main__':
     q2s = Question2Sparql(['./external_dict/jibing_pos_name.txt', './external_dict/drug_pos_name.txt','./external_dict/symptom_pos.txt'])

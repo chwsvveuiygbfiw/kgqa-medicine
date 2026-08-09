@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/2.0/ref/settings/
 """
 
+import json
 import os
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
@@ -25,7 +26,7 @@ SECRET_KEY = 'd5#86n01$i!oz*pz9cq*uu60-nmo!s2cayi+n%+26z+0!+=4x0'
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -133,9 +134,44 @@ STATICFILES_DIRS  =(
 STATIC_URL = '/static/'
 from kgqa.KB_query import jena_sparql_endpoint
 from kgqa.KB_query import question2sparql
+
 # TODO 连接Fuseki服务器。
 fuseki = jena_sparql_endpoint.JenaFuseki()
+
 # TODO 初始化自然语言到SPARQL查询的模块，参数是外部词典列表。
-q2s = question2sparql.Question2Sparql(['E:/project_code_2018/GitHub/KGQA-Based-On-medicine/kgqa/KB_query/dict/jibing_pos_name.txt',
-                                       'E:/project_code_2018/GitHub/KGQA-Based-On-medicine/kgqa/KB_query/dict/drug_pos_name.txt',
-                                       'E:/project_code_2018/GitHub/KGQA-Based-On-medicine/kgqa/KB_query/dict/symptom_pos.txt'])
+_KB_QUERY_DICT_DIR = os.path.join(BASE_DIR, 'kgqa', 'KB_query', 'dict')
+q2s = question2sparql.Question2Sparql([
+    os.path.join(_KB_QUERY_DICT_DIR, 'jibing_pos_name.txt'),
+    os.path.join(_KB_QUERY_DICT_DIR, 'drug_pos_name.txt'),
+    os.path.join(_KB_QUERY_DICT_DIR, 'symptom_pos.txt'),
+])
+
+# 大语言模型接入配置
+# 优先级：环境变量 > 项目根目录 llm_config.json > 默认值
+LLM_CONFIG = {
+    'enabled': False,
+    'api_key': '',
+    'base_url': 'https://api.deepseek.com/v1',
+    'model': 'deepseek-chat',
+}
+
+_LLM_CONFIG_FILE = os.path.join(BASE_DIR, 'llm_config.json')
+if os.path.exists(_LLM_CONFIG_FILE):
+    try:
+        with open(_LLM_CONFIG_FILE, 'r', encoding='utf-8') as _llm_file:
+            _llm_file_config = json.load(_llm_file)
+        if isinstance(_llm_file_config, dict):
+            for _key in ('enabled', 'api_key', 'base_url', 'model'):
+                if _key in _llm_file_config and str(_llm_file_config[_key]).strip():
+                    LLM_CONFIG[_key] = _llm_file_config[_key]
+    except Exception:
+        pass
+
+_env_api_key = os.environ.get('LLM_API_KEY', '').strip()
+if _env_api_key:
+    LLM_CONFIG['enabled'] = True
+    LLM_CONFIG['api_key'] = _env_api_key
+if os.environ.get('LLM_BASE_URL', '').strip():
+    LLM_CONFIG['base_url'] = os.environ.get('LLM_BASE_URL').strip()
+if os.environ.get('LLM_MODEL', '').strip():
+    LLM_CONFIG['model'] = os.environ.get('LLM_MODEL').strip()

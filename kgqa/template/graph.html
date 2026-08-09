@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>医药知识图谱可视化</title>
+  <style>
+    :root {
+      --bg: #f3f6f8;
+      --card: #ffffff;
+      --ink: #1c2b33;
+      --muted: #5f707a;
+      --line: #dce5ea;
+      --brand: #0f766e;
+      --accent: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 28px;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+    .nav-link {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+      border: 1px solid var(--line);
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--card);
+    }
+    .nav-link:hover { border-color: var(--brand); color: var(--brand); }
+    .examples {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .examples-label { color: var(--muted); font-size: 13px; }
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--brand); color: var(--brand); }
+    main {
+      max-width: 1200px;
+      margin: 26px auto 40px;
+      padding: 0 20px;
+    }
+    h1 { font-size: 25px; margin: 0 0 6px; }
+    .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; line-height: 1.8; }
+    .control {
+      display: flex;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      flex-wrap: wrap;
+    }
+    #nameInput {
+      flex: 1;
+      min-width: 220px;
+      border: 0;
+      outline: 0;
+      font-size: 15px;
+      padding: 10px 12px;
+      background: transparent;
+      color: var(--ink);
+    }
+    #typeSelect {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    #graphBtn {
+      border: 0;
+      border-radius: 6px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 15px;
+      padding: 10px 22px;
+      cursor: pointer;
+    }
+    #graphBtn:hover { background: #0b625c; }
+    #graphBtn:disabled { opacity: 0.65; cursor: wait; }
+    .meta {
+      display: flex;
+      gap: 18px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .panel {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+    #graph {
+      width: 100%;
+      height: 620px;
+    }
+    #status {
+      position: absolute;
+      left: 16px;
+      top: 14px;
+      right: 16px;
+      font-size: 13px;
+      color: var(--muted);
+      pointer-events: auto;
+      z-index: 2;
+    }
+    @media (max-width: 640px) {
+      .topbar { padding: 10px 14px; }
+      main { padding-left: 14px; padding-right: 14px; }
+      #graph { height: 480px; }
+      #graphBtn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">图</span>医药知识图谱可视化</div>
+    <a class="nav-link" href="/">返回问答</a>
+  </header>
+
+  <main>
+    <h1>知识图谱探索</h1>
+    <p class="sub">输入疾病、药品或症状名称，查看它在医药知识图谱中的关联关系。拖动节点即可探索相邻实体。</p>
+
+    <div class="control">
+      <input id="nameInput" placeholder="例如：胃窦炎、阿卡波糖片、咳嗽">
+      <select id="typeSelect">
+        <option value="">自动识别类型</option>
+        <option value="disease">疾病</option>
+        <option value="drug">药品</option>
+        <option value="symptom">症状</option>
+      </select>
+      <button id="graphBtn" type="button">生成图谱</button>
+    </div>
+
+    <div class="examples">
+      <span class="examples-label">试试：</span>
+      <button class="chip" type="button" data-name="胃窦炎">胃窦炎</button>
+      <button class="chip" type="button" data-name="阿卡波糖片">阿卡波糖片</button>
+      <button class="chip" type="button" data-name="咳嗽">咳嗽</button>
+    </div>
+
+    <div class="meta">
+      <span id="nodeCount">节点：-</span>
+      <span id="linkCount">关系：-</span>
+      <span id="centerName">中心：-</span>
+    </div>
+
+    <div class="panel">
+      <div id="status">输入名称后点击“生成图谱”。</div>
+      <div id="graph"></div>
+    </div>
+  </main>
+
+  <script src="/static/js/echarts.min.js"></script>
+  <script>
+    const nameInput = document.getElementById('nameInput');
+    const typeSelect = document.getElementById('typeSelect');
+    const graphBtn = document.getElementById('graphBtn');
+    const statusEl = document.getElementById('status');
+    let chart = null;
+
+    function catIndex(category) {
+      return { '疾病': 0, '药品': 1, '症状': 2, '属性': 3, '实体': 4 }[category] || 4;
+    }
+
+    function render(data) {
+      const categories = [
+        { name: '疾病', itemStyle: { color: '#d97706' } },
+        { name: '药品', itemStyle: { color: '#2563eb' } },
+        { name: '症状', itemStyle: { color: '#16a34a' } },
+        { name: '属性', itemStyle: { color: '#94a3b8' } },
+        { name: '实体', itemStyle: { color: '#64748b' } }
+      ];
+      const nodes = data.nodes.map(n => ({
+        id: n.id,
+        name: n.name,
+        category: catIndex(n.category),
+        symbolSize: n.category === 'property' ? 18 : (n.id === data.center ? 58 : 40),
+        label: { show: true, fontSize: 12, formatter: '{b}' },
+        details: n.details || []
+      }));
+      const links = data.links.map(l => ({
+        source: l.source,
+        target: l.target,
+        label: { show: true, fontSize: 11, formatter: l.label, color: '#64748b' },
+        lineStyle: { color: '#b6c2ca', width: 1.5 }
+      }));
+
+      if (!chart) {
+        chart = echarts.init(document.getElementById('graph'));
+        window.addEventListener('resize', () => chart && chart.resize());
+      }
+      chart.setOption({
+        backgroundColor: '#fff',
+        tooltip: {
+          formatter: params => {
+            const d = params.data;
+            if (!d) return '';
+            const extra = (d.details && d.details.length)
+              ? '<br>' + d.details.slice(0, 3).map(x => '<div style="max-width:360px;white-space:normal">' + x + '</div>').join('')
+              : '';
+            return '<b>' + d.name + '</b>' + extra;
+          }
+        },
+        legend: {
+          data: categories.map(c => c.name),
+          top: 8,
+          left: 12
+        },
+        animationDuration: 600,
+        series: [{
+          type: 'graph',
+          layout: 'force',
+          data: nodes,
+          links: links,
+          categories: categories,
+          roam: true,
+          draggable: true,
+          focusNodeAdjacency: true,
+          force: { repulsion: 420, edgeLength: 90, gravity: 0.1 },
+          edgeSymbol: ['none', 'arrow'],
+          edgeSymbolSize: 7,
+          lineStyle: { color: '#b6c2ca', width: 1.5 },
+          emphasis: {
+            focus: 'adjacency',
+            lineStyle: { width: 3 }
+          }
+        }]
+      });
+    }
+
+    async function loadGraph() {
+      const name = nameInput.value.trim();
+      if (!name) {
+        statusEl.textContent = '请输入疾病、药品或症状名称。';
+        return;
+      }
+      if (typeof echarts === 'undefined') {
+        statusEl.textContent = '图谱渲染组件加载失败，请刷新页面重试。';
+        return;
+      }
+      statusEl.textContent = '正在查询知识图谱...';
+      graphBtn.disabled = true;
+      try {
+        const res = await fetch('/api/graph?name=' + encodeURIComponent(name) + '&type=' + encodeURIComponent(typeSelect.value));
+        const data = await res.json();
+        if (!res.ok) {
+          if (data.suggestions && data.suggestions.length) {
+            statusEl.textContent = '';
+            const hint = document.createElement('span');
+            hint.textContent = data.error + ' ';
+            statusEl.appendChild(hint);
+            data.suggestions.forEach(item => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'chip';
+              btn.textContent = item.name;
+              btn.addEventListener('click', () => {
+                nameInput.value = item.name;
+                typeSelect.value = item.type || '';
+                loadGraph();
+              });
+              statusEl.appendChild(btn);
+            });
+          } else {
+            statusEl.textContent = data.error || '查询失败';
+          }
+          return;
+        }
+        render(data);
+        document.getElementById('nodeCount').textContent = '节点：' + data.nodes.length;
+        document.getElementById('linkCount').textContent = '关系：' + data.links.length;
+        document.getElementById('centerName').textContent = '中心：' + data.center;
+        statusEl.textContent = '共展示 ' + data.nodes.length + ' 个节点、' + data.links.length + ' 条关系，拖动节点可继续探索。';
+      } catch (err) {
+        statusEl.textContent = '请求失败，请确认服务正常运行。';
+      } finally {
+        graphBtn.disabled = false;
+      }
+    }
+
+    graphBtn.addEventListener('click', loadGraph);
+    nameInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        loadGraph();
+      }
+    });
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        nameInput.value = btn.dataset.name;
+        typeSelect.value = '';
+        loadGraph();
+      });
+    });
+
+    nameInput.value = '胃窦炎';
+    loadGraph();
+  </script>
+</body>
+</html>

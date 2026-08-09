@@ -1,59 +1,118 @@
 # 基于医药知识图谱的智能问答系统
-* 这是一个基于Python模块REfO实现的知识库问答初级系统. 该问答系统可以解析输入的自然语言问句生成 SPARQL 查询，进一步请求后台基于TDB知识库的Apache Jena Fuseki 服务, 进而得到问题的结果。
-* 提供疾病症状、疾病用药、药品查询等功能。
-* demo演示
-![](Image/kgqa-demo-1.png 'Image-1')
-![](Image/kgqa-demo-2.png 'Image-2')
-# 需要环境
-* python3.5.2开发环境
-    * 安装jieba中文分词组件
-    * 安装sparqlwrapper，python与Apache Jena Fuseki服务的交互组件
-    * Django，Web应用框架，用于交互展示
-* Apache Jena，是一个开源的Java语义网框架（open source Semantic Web Framework for Java），用于构建语义网和链接数据应用
-    * apache-jena-fuseki，开启Apache Jena Fuseki 服务
-* Java环境，Apache Jena需要在Java环境下运行
-* 数据
-    * [TDB药品疾病知识库](https://pan.baidu.com/s/1V7yqs4HKcQYJqDznf2MbSA)   
 
-# 怎么运行
-* 下载TDB药品疾病知识库数据 & clone项目代码
-* 开启Apache Jena Fuseki 服务
-    *  将TDB数据和Apache Jena Fuseki放在同一个目录下。
-    *  进入Apache Jena Fuseki文件夹，运行fuseki-server.bat，然后退出。程序为我们在当前目录自动创建“run”文件夹
-    *  将项目代码apache_configuration文件夹下的kgdrug.tll和rules.tll文件移动到“run”文件夹下。
-        * kgdrug.tll：知识库本体文件
-        * rules.tll：规则推理配置文件
-    * 将项目代码apache_configuration文件夹下的fuseki_conf.ttl文件移动到“run”文件夹下。
-        * fuseki_conf.ttl：Fuseki配置文件，主要配置上述两个文件的路径和TDB知识库路径
-    * 上述操作配置好后，再次运行fuseki-server.bat，开启Apache Jena Fuseki 服务
-* 安装python环境需要的包
-```python
-pip install requirements.txt
+这是对 [YeYzheng/KGQA-Based-On-medicine](https://github.com/YeYzheng/KGQA-Based-On-medicine) 的本地复现与增强版本：
+
+- 解析自然语言问句，转换为 SPARQL 查询，请求 Apache Jena Fuseki 中的医药知识图谱（TDB）
+- 支持疾病症状、疾病用药、疾病病因、疾病预防/治疗/概述/并发症、药品功效/批准文号、症状概述/预防/病因、症状归属疾病等问答
+- 模板无法理解的问题会先做知识图谱模糊检索兜底，例如“我牙疼怎么办”“最近一直咳嗽是怎么回事”
+- 可选接入 OpenAI 兼容的大语言模型接口（如 DeepSeek、通义、OpenAI），用知识图谱资料生成更自然的回答
+- 提供知识图谱可视化页面，输入疾病、药品或症状即可查看关联关系
+- 已适配 Windows + Python 3.8，路径自动定位，不再需要修改源码中的硬编码路径
+
+## 项目结构
+
+```text
+KGQA-Based-On-medicine/
+├─ data/tdb_drug_new/          # 医药知识图谱 TDB 数据（52.8 万条三元组）
+├─ apache_configuration/       # Fuseki 配置文件
+├─ fuseki_run/                 # Fuseki 运行时目录
+├─ kgqa/KB_query/              # 自然语言 -> SPARQL 问答模块
+├─ kgqa/template/              # 问答页与图谱页模板
+├─ static/js/echarts.min.js    # 图谱可视化依赖（本地化）
+├─ start_all.bat               # 一键启动 Fuseki + Web
+├─ start_fuseki.bat            # 只启动 Fuseki
+└─ start_web.bat               # 只启动 Web
 ```
-* 这里需要修改项目代码中setting.py文件中的字典导入路劲，因为我们的文件路径可能不一样。
-* 运行KB_query文件夹中的query_main.py，开启命令行模式。
-```python
+
+## 环境要求
+
+- Windows 10/11
+- Python 3.8（本机已验证）
+- Java 8 或 11（本机也可用 Android Studio / PyCharm 自带的 JBR 21 启动，脚本会自动探测）
+- Apache Jena Fuseki 3.6.0（本机位于 `E:\BaiduNetdiskDownload\apache jena\apache jena\apache-jena-fuseki-3.6.0`）
+
+## 第一次安装
+
+1. 安装 Python 依赖：
+
+```bat
+python -m pip install -r requirements.txt
+```
+
+2. REfO 0.13 是纯 Python 包，但新版 pip/setuptools 无法自动构建，需要手动安装：
+
+```bat
+python -m pip download REfO==0.13 --no-deps --no-binary=:all: -d %TEMP%\refo
+```
+
+下载后解压，把其中的 `refo` 目录复制到 Python 的 `site-packages` 目录即可：
+
+```bat
+copy /y %TEMP%\refo\REfO-0.13\refo D:\py\Lib\site-packages\
+```
+
+3. 确认 `apache_configuration\fuseki_conf.ttl` 中的 TDB 路径指向本项目的 `data\tdb_drug_new`。
+
+## 启动
+
+直接双击 `start_all.bat`，会先后启动两个窗口：
+
+- Fuseki 服务：http://localhost:3030/kgdrug
+- Web 问答服务：http://127.0.0.1:8000
+
+也可以分别运行 `start_fuseki.bat` 和 `start_web.bat`。
+
+## 使用
+
+打开 http://127.0.0.1:8000 即可问答。示例问题：
+
+```text
+喉部肿瘤有什么症状？
+胃窦炎的病因是什么？
+胃窦炎需要什么药治？
+阿卡波糖片的功效是什么？
+怎么治疗喉部肿瘤？
+咳嗽可能是什么病？
+肌肉疼痛怎么预防？
+乌鸡白凤丸的批准文号是什么？
+```
+
+知识图谱可视化页面：http://127.0.0.1:8000/graph
+
+## 命令行模式
+
+```bat
+cd kgqa\KB_query
 python query_main.py
 ```
-* 在项目根目录下运行manage.py,开启项目的web模式
+
+## 接入大语言模型（可选）
+
+系统支持 OpenAI 兼容的 chat completions 接口。配置以下环境变量后重启服务即可：
+
+```bat
+set LLM_API_KEY=你的APIKey
+set LLM_BASE_URL=https://api.deepseek.com/v1
+set LLM_MODEL=deepseek-chat
 ```
-python manage.py runserver
+
+例如 DeepSeek 使用 `https://api.deepseek.com/v1` 和 `deepseek-chat`；OpenAI 使用
+`https://api.openai.com/v1` 和 `gpt-4o-mini`。不配置时，开放问题会走知识图谱本地检索，
+仍能返回牙疼、咳嗽、胃窦炎等常见问题的相关疾病、治疗和预防信息。
+
+也可以在项目根目录复制 `llm_config.example.json` 为 `llm_config.json` 并填写：
+
+```json
+{
+  "enabled": true,
+  "api_key": "你的APIKey",
+  "base_url": "https://api.deepseek.com/v1",
+  "model": "deepseek-chat"
+}
 ```
 
-# 可能遇到的问题
-* 第二次开动Apache Jena Fuseki 服务时，如果启动失败，需要到TDB文件把prefix前缀的文件全部删除掉。
-* 代码运行错误，应该大部分集中在路径错误上，请仔细阅读报错信息。
+配置文件优先级低于环境变量，修改后需要重启 `start_web.bat` 生效。
 
-# 项目不足
-* 只支持一问一答式的对话。
-* 只支持查询知识库有的数据，知识库不包含的数据则查询不到。
-* 页面UI设计交简陋
+## 参考
 
-# 后期更新
-* 加入药品、疾病的同义词，增加系统的鲁棒性
-* 增加疾病推断功能
-* 增加多轮式对话功能
-* 重新设计页面UI
-
-# 参考
-[基于 REfO 的 KBQA 实现及示例](http://www.openkg.cn/tool/refo-kbqa)
+- [基于 REfO 的 KBQA 实现及示例](http://www.openkg.cn/tool/refo-kbqa)

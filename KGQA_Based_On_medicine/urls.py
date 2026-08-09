@@ -21,5 +21,9 @@ from django.conf.urls.static import static
 import sys
 from kgqa import views
 urlpatterns = [
+    url(r'^$', views.search_post),
     url(r'^kgqa-demo$', views.search_post),
+    url(r'^graph$', views.graph_page),
+    url(r'^api/answer$', views.api_answer),
+    url(r'^api/graph$', views.api_graph),
 ] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
