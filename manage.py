@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 import os
+import socket
 import sys
+
+# Fix Windows hostname decoding issue for Django dev server
+socket.getfqdn = lambda name='': 'localhost'
 
 if __name__ == "__main__":
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "KGQA_Based_On_medicine.settings")
